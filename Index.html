@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FRCS Glasgow Ophthalmology Part 1 Mock Exam</title>
+  <style>
+    :root {
+      --primary: #002b49;
+      --accent: #00a8cc;
+      --bg: #f4f7f6;
+      --card-bg: #ffffff;
+      --text: #2c3e50;
+      --success: #27ae60;
+      --danger: #e74c3c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 20px; display: flex; justify-content: center; }
+    .container { max-width: 750px; width: 100%; }
+    
+    .header { background: var(--primary); color: white; padding: 20px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 1.25rem; font-weight: 600; }
+    .timer { background: rgba(255, 255, 255, 0.15); padding: 8px 14px; border-radius: 20px; font-weight: bold; font-size: 0.95rem; }
+
+    .card { background: var(--card-bg); padding: 25px; border-radius: 0 0 8px 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    .progress { height: 6px; background: #e0e0e0; margin-bottom: 20px; border-radius: 3px; overflow: hidden; }
+    .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
+
+    .question-title { font-size: 1.1rem; margin-bottom: 18px; line-height: 1.5; color: var(--primary); }
+    .options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 25px; }
+    
+    .option-btn { background: #f8f9fa; border: 1.5px solid #e2e8f0; border-radius: 6px; padding: 12px 16px; text-align: left; cursor: pointer; font-size: 0.95rem; transition: all 0.2s; }
+    .option-btn:hover { border-color: var(--accent); background: #f0f9ff; }
+    .option-btn.selected { border-color: var(--accent); background: #e0f2fe; font-weight: 600; }
+    .option-btn.correct { background: #dcfce7 !important; border-color: var(--success) !important; color: #14532d; }
+    .option-btn.incorrect { background: #fee2e2 !important; border-color: var(--danger) !important; color: #7f1d1d; }
+
+    .nav-btns { display: flex; justify-content: space-between; align-items: center; }
+    .btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .explanation { margin-top: 20px; padding: 15px; background: #f8fafc; border-left: 4px solid var(--accent); font-size: 0.9rem; line-height: 1.4; display: none; }
+    
+    .results-screen { text-align: center; display: none; }
+    .results-screen h2 { margin-bottom: 15px; color: var(--primary); }
+    .score-circle { width: 120px; height: 120px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: bold; margin: 20px auto; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>FRCS Glasgow Part 1: Mock Test</h1>
+    <div class="timer" id="timer">Time Left: 10:00</div>
+  </div>
+
+  <div class="card">
+    <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+
+    <!-- Quiz Content -->
+    <div id="quiz-body">
+      <div class="question-title" id="question-text">Loading question...</div>
+      <div class="options" id="options-container"></div>
+      
+      <div class="explanation" id="explanation-box"></div>
+
+      <div class="nav-btns">
+        <button class="btn" id="prev-btn" onclick="prevQuestion()" disabled>Previous</button>
+        <button class="btn" id="next-btn" onclick="nextQuestion()">Next</button>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-screen" id="results-body">
+      <h2>Exam Completed</h2>
+      <div class="score-circle" id="score-text">0%</div>
+      <p id="score-summary"></p>
+      <button class="btn" style="margin-top:20px" onclick="location.reload()">Restart Exam</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Representative Sample Questions matching the FRCS Glasgow Syllabus
+  const questions = [
+    {
+      q: "Which layer of the cornea forms the basement membrane of the corneal endothelium?",
+      options: ["Bowman's layer", "Stroma", "Dua's layer", "Descemet's membrane", "Epithelial basement membrane"],
+      answer: 3,
+      explanation: "Descemet's membrane is the synthesized basement membrane of the corneal endothelium. Bowman's layer is an acellular anterior layer."
+    },
+    {
+      q: "A +3.00 D lens has an object placed 50 cm in front of it. Where is the image formed?",
+      options: ["20 cm behind the lens", "33 cm behind the lens", "100 cm behind the lens", "20 cm in front of the lens", "200 cm behind the lens"],
+      answer: 4,
+      explanation: "Using the vergence equation L' = L + F. Object vergence L = 1 / (-0.5m) = -2.00 D. Image vergence L' = -2.00 D + (+3.00 D) = +1.00 D. Image distance l' = 1 / +1.00 D = +1.00 m (100 cm behind the lens)."
+    },
+    {
+      q: "Which immunoglobulin is predominantly secreted in human tear film under normal basal conditions?",
+      options: ["IgG", "IgA", "IgE", "IgM", "IgD"],
+      answer: 1,
+      explanation: "Secretory IgA (sIgA) is the primary antibody present in normal tear fluid, providing mucosal immunity."
+    },
+    {
+      q: "Which muscle is supplied by the superior division of the Oculomotor nerve (CN III)?",
+      options: ["Inferior rectus", "Medial rectus", "Inferior oblique", "Superior rectus", "Lateral rectus"],
+      answer: 3,
+      explanation: "The superior division of CN III innervates the Superior Rectus and Levator Palpebrae Superioris. The inferior division innervates MR, IR, and IO."
+    }
+  ];
+
+  let currentQ = 0;
+  let userAnswers = new Array(questions.length).fill(null);
+  let timeRemaining = 600; // 10 minutes
+
+  function loadQuestion() {
+    const q = questions[currentQ];
+    document.getElementById('question-text').innerText = `${currentQ + 1}. ${q.q}`;
+    
+    const optionsContainer = document.getElementById('options-container');
+    optionsContainer.innerHTML = '';
+
+    q.options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      if (userAnswers[currentQ] === idx) btn.classList.add('selected');
+      btn.innerText = `${String.fromCharCode(65 + idx)}. ${opt}`;
+      btn.onclick = () => selectOption(idx);
+      optionsContainer.appendChild(btn);
+    });
+
+    document.getElementById('prev-btn').disabled = currentQ === 0;
+    document.getElementById('next-btn').innerText = currentQ === questions.length - 1 ? 'Finish' : 'Next';
+    document.getElementById('progress-bar').style.width = `${((currentQ + 1) / questions.length) * 100}%`;
+    document.getElementById('explanation-box').style.display = 'none';
+  }
+
+  function selectOption(idx) {
+    userAnswers[currentQ] = idx;
+    const buttons = document.querySelectorAll('.option-btn');
+    buttons.forEach((btn, i) => {
+      btn.classList.toggle('selected', i === idx);
+    });
+  }
+
+  function nextQuestion() {
+    if (currentQ < questions.length - 1) {
+      currentQ++;
+      loadQuestion();
+    } else {
+      finishExam();
+    }
+  }
+
+  function prevQuestion() {
+    if (currentQ > 0) {
+      currentQ--;
+      loadQuestion();
+    }
+  }
+
+  function finishExam() {
+    let score = 0;
+    questions.forEach((q, idx) => {
+      if (userAnswers[idx] === q.answer) score++;
+    });
+
+    const percentage = Math.round((score / questions.length) * 100);
+    document.getElementById('quiz-body').style.display = 'none';
+    document.getElementById('results-body').style.display = 'block';
+    document.getElementById('score-text').innerText = `${percentage}%`;
+    document.getElementById('score-summary').innerText = `You scored ${score} out of ${questions.length}.`;
+  }
+
+  // Timer
+  setInterval(() => {
+    if (timeRemaining > 0) {
+      timeRemaining--;
+      const mins = Math.floor(timeRemaining / 60);
+      const secs = timeRemaining % 60;
+      document.getElementById('timer').innerText = `Time Left: ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    } else {
+      finishExam();
+    }
+  }, 1000);
+
+  loadQuestion();
+</script>
+</body>
+</html>
